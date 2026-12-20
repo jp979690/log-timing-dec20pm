@@ -1,21 +1,34 @@
 #!/usr/bin/env python3
-"""Sum every took=<digits>ms value in the log, exactly."""
-import glob
-import os
+"""Sum every took=<digits>ms timing in the log, exactly.
+
+Only 1 to 30 digits count: the pattern cannot match a 31-digit value,
+a signed value, a decimal, or any unit other than the lowercase ms,
+which is exactly the reading the brief's examples use.
+"""
 import re
+from pathlib import Path
+
+TIMING = re.compile(r"took=(\d{1,30})ms")
 
 
-def main():
-    inputs = sorted(glob.glob("/input/*.in"))
-    os.makedirs("/output", exist_ok=True)
-    for path in inputs:
-        with open(path, encoding="utf-8", errors="replace") as handle:
-            text = handle.read()
-        # 1-30 digits only: a 31-digit value cannot match, so it adds nothing.
-        total = sum(int(value) for value in re.findall(r"took=(\d{1,30})ms", text))
-        name = os.path.basename(path)[:-3] + ".out"
-        with open(os.path.join("/output", name), "w", encoding="utf-8") as handle:
-            handle.write(str(total) + "\n")
+def total_ms(log_text: str) -> int:
+    """Add up every counted timing; Python ints keep 30-digit sums exact.
+
+    Leading zeros change nothing, and a line with no counted timing
+    simply contributes zero to the sum.
+    """
+    return sum(int(digits) for digits in TIMING.findall(log_text))
+
+
+def main() -> None:
+    output_dir = Path("/output")
+    output_dir.mkdir(parents=True, exist_ok=True)
+    for input_path in sorted(Path("/input").glob("*.in")):
+        log_text = input_path.read_text(encoding="utf-8", errors="replace")
+        answer = str(total_ms(log_text)) + "\n"
+        (output_dir / (input_path.stem + ".out")).write_text(
+            answer, encoding="utf-8"
+        )
 
 
 if __name__ == "__main__":
