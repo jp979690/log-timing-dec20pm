@@ -11,6 +11,7 @@ def main():
     for path in inputs:
         with open(path, encoding="utf-8", errors="replace") as handle:
             text = handle.read()
+        # 1-30 digits only: a 31-digit value cannot match, so it adds nothing.
         total = sum(int(value) for value in re.findall(r"took=(\d{1,30})ms", text))
         name = os.path.basename(path)[:-3] + ".out"
         with open(os.path.join("/output", name), "w", encoding="utf-8") as handle:
